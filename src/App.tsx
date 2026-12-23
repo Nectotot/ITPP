@@ -2,6 +2,10 @@ import { useMemo, useState } from 'react';
 import { Layout } from './components/Layout';
 import { ComputersView } from './components/ComputersView';
 import { IssuesView } from './components/IssuesView';
+import { PcDetailsDrawer } from './components/PcDetailsDrawer';
+import { MaintenanceModal } from './components/MaintenanceModal';
+import { PcFormModal } from './components/PcFormModal';
+import { IssueModal } from './components/IssueModal';
 import {
   ClassroomsView,
   MaintenanceLogView,
@@ -19,6 +23,10 @@ export default function App() {
   const [statusFilter, setStatusFilter] = useState<PcStatus | 'ALL'>('ALL');
   const [showArchived, setShowArchived] = useState(false);
   const [selectedPcId, setSelectedPcId] = useState<string | null>(null);
+
+  const [maintenanceTarget, setMaintenanceTarget] = useState<Computer | null>(null);
+  const [pcFormTarget, setPcFormTarget] = useState<Computer | null | undefined>(undefined);
+  const [issueTarget, setIssueTarget] = useState<Computer | null>(null);
 
   const allClassrooms = useMemo(
     () => Array.from(new Set(computers.map((c) => c.classroom))).sort(),
@@ -54,6 +62,11 @@ export default function App() {
     });
   }, [computers, searchQuery, classroomFilter, statusFilter, showArchived]);
 
+  const selectedPc = useMemo(
+    () => computers.find((c) => c.id === selectedPcId) ?? null,
+    [computers, selectedPcId],
+  );
+
   const handleOpenPc = (pcId: string) => {
     const target = computers.find((c) => c.id === pcId);
     if (target?.status === 'Списан') {
@@ -80,25 +93,37 @@ export default function App() {
       activeSection={activeSection}
       onSelectSection={setActiveSection}
       openIssuesCount={openIssuesCount}
-      onAddPc={() => undefined}
+      onAddPc={() => setPcFormTarget(null)}
       onExportExcel={() => undefined}
     >
       {activeSection === 'computers' && (
-        <ComputersView
-          computers={filteredComputers}
-          allClassrooms={allClassrooms}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          classroomFilter={classroomFilter}
-          onClassroomChange={setClassroomFilter}
-          statusFilter={statusFilter}
-          onStatusChange={setStatusFilter}
-          showArchived={showArchived}
-          onShowArchivedChange={setShowArchived}
-          selectedPcId={selectedPcId}
-          onSelectPc={setSelectedPcId}
-          onResetFilters={handleResetFilters}
-        />
+        <>
+          <ComputersView
+            computers={filteredComputers}
+            allClassrooms={allClassrooms}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            classroomFilter={classroomFilter}
+            onClassroomChange={setClassroomFilter}
+            statusFilter={statusFilter}
+            onStatusChange={setStatusFilter}
+            showArchived={showArchived}
+            onShowArchivedChange={setShowArchived}
+            selectedPcId={selectedPcId}
+            onSelectPc={setSelectedPcId}
+            onResetFilters={handleResetFilters}
+          />
+          {selectedPc && (
+            <PcDetailsDrawer
+              pc={selectedPc}
+              onClose={() => setSelectedPcId(null)}
+              onAddMaintenance={(pc) => setMaintenanceTarget(pc)}
+              onEditPc={(pc) => setPcFormTarget(pc)}
+              onReportIssue={(pc) => setIssueTarget(pc)}
+              onDecommissionPc={() => undefined}
+            />
+          )}
+        </>
       )}
 
       {activeSection === 'classrooms' && (
@@ -119,6 +144,30 @@ export default function App() {
       {activeSection === 'reports' && <ReportsView computers={computers} />}
 
       {activeSection === 'settings' && <SettingsView />}
+
+      {maintenanceTarget && (
+        <MaintenanceModal
+          pc={maintenanceTarget}
+          onClose={() => setMaintenanceTarget(null)}
+          onSave={() => setMaintenanceTarget(null)}
+        />
+      )}
+
+      {pcFormTarget !== undefined && (
+        <PcFormModal
+          initialPc={pcFormTarget}
+          onClose={() => setPcFormTarget(undefined)}
+          onSave={() => setPcFormTarget(undefined)}
+        />
+      )}
+
+      {issueTarget && (
+        <IssueModal
+          pc={issueTarget}
+          onClose={() => setIssueTarget(null)}
+          onSave={() => setIssueTarget(null)}
+        />
+      )}
     </Layout>
   );
 }
