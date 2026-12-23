@@ -73,6 +73,19 @@ npm run dev
 npm run build
 ```
 
+## Сборка и запуск автономного `.exe` (Windows x64)
+
+Готовый исполняемый файл **`UchetPK.exe`** доступен в разделе [Releases](https://github.com/Nectotot/ITPP/releases) (не требует установки Node.js — открывает «УчетПК» в отдельном десктопном окне и сохраняет данные локально).
+
+Для самостоятельной сборки `.exe` (требуется Go 1.22+):
+
+```bash
+npm run build
+cp -r dist desktop/dist
+cd desktop
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-H=windowsgui -s -w" -o ../UchetPK.exe .
+```
+
 ## Отчёт о разработке с ИИ
 
 Подробное описание процесса итеративной разработки с использованием ИИ-инструментов приведено в файле [AI_REPORT.md](./AI_REPORT.md).
